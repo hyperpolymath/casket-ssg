@@ -34,10 +34,18 @@ gnu-grep = "latest"
 task = "go-task"
 
 [tasks.build]
-run = "cargo build --release"
+run = "cabal build"
 
 [tasks.test]
-run = "cargo test"
+run = '''
+set -eu
+test_dir=$(mktemp -d)
+trap 'rm -rf "$test_dir"' EXIT
+mkdir -p "$test_dir/input"
+printf '# Casket smoke test\n' > "$test_dir/input/index.md"
+cabal run exe:casket-ssg -- build "$test_dir/input" "$test_dir/output"
+grep -F '<h1 id="casket-smoke-test">Casket smoke test</h1>' "$test_dir/output/index.html"
+'''
 
 [tasks.lint]
 run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --check ."
